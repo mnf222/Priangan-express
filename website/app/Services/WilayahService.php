@@ -15,7 +15,7 @@ class WilayahService
     public function cariNomorZona(string $kota): ?int
     {
         $kota = trim($kota);
-        $url = config('services.wilayah.url');
+        $url = config('wilayah.url');
 
         if ($kota === '' || ! $url) {
             return null;
@@ -24,10 +24,12 @@ class WilayahService
         try {
             $res = Http::timeout(5)
                 ->acceptJson()
-                ->withHeaders(['X-API-Key' => (string) config('services.wilayah.key')])
+                ->withHeaders(['X-API-Key' => (string) config('wilayah.key')])
                 ->get(rtrim($url, '/') . '/wilayah', ['kota' => $kota]);
 
             if (! $res->successful()) {
+                Log::warning('API wilayah status ' . $res->status() . ' untuk kota ' . $kota);
+
                 return null;
             }
 
