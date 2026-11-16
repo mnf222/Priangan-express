@@ -8,14 +8,23 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; }
+        /* Cetak laporan: sembunyikan menu, tampilkan isi saja */
+        @media print {
+            aside, header, .no-print { display: none !important; }
+            html, body, .h-screen { height: auto !important; overflow: visible !important; display: block !important; }
+            .overflow-hidden, .overflow-y-auto { overflow: visible !important; }
+            .ml-64 { margin-left: 0 !important; }
+            main { padding: 0 !important; }
+        }
     </style>
 </head>
 @php
     $user = auth()->user();
     $inisial = strtoupper(\Illuminate\Support\Str::substr($user->name, 0, 2));
     $labelPeran = ['admin' => 'Admin Loket', 'manajer' => 'Manajer', 'kurir' => 'Kurir'][$user->peran] ?? $user->peran;
-    $aktif = 'flex items-center px-3 py-2.5 bg-gray-800/60 text-blue-400 rounded-lg relative';
+    $aktif = 'flex items-center px-3 py-2.5 bg-gray-800/60 text-blue-400 rounded-lg';
     $biasa = 'flex items-center px-3 py-2.5 text-gray-400 hover:text-white hover:bg-gray-800/40 rounded-lg transition-colors';
+    $judulMenu = 'px-3 mt-6 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider';
 @endphp
 <body class="bg-[#F4F6F9] flex h-screen overflow-hidden">
 
@@ -34,32 +43,36 @@
         <nav class="flex-1 overflow-y-auto py-6 px-3 space-y-1">
             @if($user->peran === 'admin')
                 <div class="px-3 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Transaksi</div>
-
-                <a href="{{ url('/paket') }}" class="{{ request()->is('paket*', 'dashboard/loket') ? $aktif : $biasa }}">
-                    <span class="text-sm font-semibold">Paket Masuk (Loket)</span>
+                <a href="{{ url('/paket') }}" class="{{ request()->is('paket', 'paket/*', 'dashboard/loket') && request('status') !== 'Transit' ? $aktif : $biasa }}">
+                    <span class="text-sm font-medium">Paket</span>
                 </a>
-                <a href="#" class="{{ $biasa }}"><span class="text-sm font-medium">Penugasan Kurir</span></a>
-                <a href="#" class="{{ $biasa }}"><span class="text-sm font-medium">Setoran COD</span></a>
+                <a href="{{ url('/paket?status=Transit') }}" class="{{ request()->is('paket') && request('status') === 'Transit' ? $aktif : $biasa }}">
+                    <span class="text-sm font-medium">Penugasan Kurir</span>
+                </a>
+                <a href="{{ url('/setoran-cod') }}" class="{{ request()->is('setoran-cod') ? $aktif : $biasa }}">
+                    <span class="text-sm font-medium">Setoran COD</span>
+                </a>
 
-                <div class="px-3 mt-6 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Master Data</div>
-                <a href="#" class="{{ $biasa }}"><span class="text-sm font-medium">Data Kurir</span></a>
-                <a href="#" class="{{ $biasa }}"><span class="text-sm font-medium">Data Pelanggan</span></a>
+                <div class="{{ $judulMenu }}">Master Data</div>
+                <a href="{{ url('/kurir') }}" class="{{ request()->is('kurir*') ? $aktif : $biasa }}"><span class="text-sm font-medium">Data Kurir</span></a>
+                <a href="{{ url('/pelanggan') }}" class="{{ request()->is('pelanggan*') ? $aktif : $biasa }}"><span class="text-sm font-medium">Data Pelanggan</span></a>
+                <a href="{{ url('/tarif') }}" class="{{ request()->is('tarif') ? $aktif : $biasa }}"><span class="text-sm font-medium">Lihat Tarif</span></a>
             @endif
 
             @if($user->peran === 'manajer')
                 <div class="px-3 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Manajer</div>
-                <a href="{{ url('/dashboard/manajer') }}" class="{{ request()->is('dashboard/manajer') ? $aktif : $biasa }}">
-                    <span class="text-sm font-semibold">Dashboard</span>
-                </a>
-                <a href="#" class="{{ $biasa }}"><span class="text-sm font-medium">Tarif &amp; Zona</span></a>
-                <a href="#" class="{{ $biasa }}"><span class="text-sm font-medium">Laporan</span></a>
-            @endif
-        </nav>
+                <a href="{{ url('/dashboard/manajer') }}" class="{{ request()->is('dashboard/manajer') ? $aktif : $biasa }}"><span class="text-sm font-medium">Dashboard</span></a>
+                <a href="{{ url('/tarif') }}" class="{{ request()->is('tarif') ? $aktif : $biasa }}"><span class="text-sm font-medium">Tarif &amp; Zona</span></a>
+                <a href="{{ url('/laporan') }}" class="{{ request()->is('laporan') ? $aktif : $biasa }}"><span class="text-sm font-medium">Laporan</span></a>
 
-        <!-- Ganti password (Admin & Manajer dapat mengganti password sendiri) -->
-        <div class="px-4 pt-3">
-            <a href="{{ route('password.ganti') }}" class="{{ $biasa }}"><span class="text-sm font-medium">Ganti Password</span></a>
-        </div>
+                <div class="{{ $judulMenu }}">Data (hanya lihat)</div>
+                <a href="{{ url('/kurir') }}" class="{{ request()->is('kurir*') ? $aktif : $biasa }}"><span class="text-sm font-medium">Data Kurir</span></a>
+                <a href="{{ url('/pelanggan') }}" class="{{ request()->is('pelanggan*') ? $aktif : $biasa }}"><span class="text-sm font-medium">Data Pelanggan</span></a>
+            @endif
+
+            <div class="{{ $judulMenu }}">Akun</div>
+            <a href="{{ route('password.ganti') }}" class="{{ request()->is('ganti-password') ? $aktif : $biasa }}"><span class="text-sm font-medium">Ganti Password</span></a>
+        </nav>
 
         <!-- Logout (POST + CSRF) -->
         <div class="p-4 border-t border-gray-700/50">
@@ -92,6 +105,17 @@
         </header>
 
         <main class="flex-1 overflow-y-auto p-8">
+            @if(session('success'))
+                <div class="mb-6 bg-green-50 border-l-4 border-green-500 p-4 rounded-r-lg shadow-sm no-print">
+                    <p class="text-sm font-medium text-green-700">{{ session('success') }}</p>
+                </div>
+            @endif
+            @if(session('error'))
+                <div class="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm no-print">
+                    <p class="text-sm font-medium text-red-700">{{ session('error') }}</p>
+                </div>
+            @endif
+
             @yield('content')
         </main>
     </div>
