@@ -7,6 +7,7 @@
 @section('content')
 @php
     $input = 'w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all';
+    $tampilManual = session('perlu_manual') || old('zona_tujuan');
 @endphp
 <div class="max-w-5xl mx-auto">
     <div class="flex justify-end mb-4">
@@ -65,17 +66,23 @@
 
                 <div class="space-y-4">
                     <div>
-                        <label class="block text-sm font-semibold text-gray-600 mb-1">Zona Tujuan</label>
+                        <label class="block text-sm font-semibold text-gray-600 mb-1">Kota Tujuan</label>
+                        <input type="text" name="kota_tujuan" id="kota_tujuan" value="{{ old('kota_tujuan') }}" required maxlength="100"
+                            placeholder="Contoh: Bandung" class="{{ $input }}">
+                        <p id="info_zona" class="text-xs mt-1 text-gray-500">Zona ditentukan otomatis dari kota tujuan.</p>
+                    </div>
+
+                    {{-- Fallback: muncul otomatis jika API wilayah mati / kota tidak dikenali --}}
+                    <div id="zona_manual" class="{{ $tampilManual ? '' : 'hidden' }}">
+                        <label class="block text-sm font-semibold text-orange-700 mb-1">Zona Tujuan (pilih manual)</label>
                         <select name="zona_tujuan" id="zona_tujuan" class="{{ $input }} bg-white">
+                            <option value="" data-harga="0">-- Pilih zona --</option>
                             @foreach($zonas as $z)
                                 <option value="{{ $z->zona }}" data-harga="{{ $z->harga_per_kg }}" @selected(old('zona_tujuan') === $z->zona)>
                                     {{ $z->zona }} (Rp {{ number_format($z->harga_per_kg, 0, ',', '.') }}/kg)
                                 </option>
                             @endforeach
                         </select>
-                        @if($zonas->isEmpty())
-                            <p class="text-xs text-red-600 mt-1">Belum ada data tarif zona. Isi tabel tarif_zonas terlebih dahulu.</p>
-                        @endif
                     </div>
 
                     <div class="grid grid-cols-2 gap-4">
@@ -87,7 +94,7 @@
                             <label class="block text-sm font-semibold text-gray-600 mb-1">Layanan</label>
                             <select name="jenis_layanan" id="jenis_layanan" class="{{ $input }} bg-white">
                                 <option value="Reguler" @selected(old('jenis_layanan') === 'Reguler')>Reguler</option>
-                                <option value="Express" @selected(old('jenis_layanan') === 'Express')>Express (+Rp 5.000)</option>
+                                <option value="Express" @selected(old('jenis_layanan') === 'Express')>Express (+50%)</option>
                             </select>
                         </div>
                     </div>
@@ -99,7 +106,8 @@
 
                     <div id="cod_input" class="{{ old('is_cod') ? '' : 'hidden' }}">
                         <label class="block text-sm font-semibold text-gray-600 mb-1">Nilai Tagihan COD (Rp)</label>
-                        <input type="number" name="nilai_cod" id="nilai_cod" min="1" value="{{ old('nilai_cod') }}" placeholder="Misal: 150000" class="{{ $input }}">
+                        <input type="text" inputmode="numeric" autocomplete="off" name="nilai_cod" id="nilai_cod" value="{{ old('nilai_cod') }}" placeholder="Misal: 150.000" class="{{ $input }}">
+                        <p class="text-xs text-gray-400 mt-1">Tulis angka saja; titik pemisah ribuan ditambahkan otomatis.</p>
                     </div>
 
                     <div class="mt-6 pt-6 border-t border-gray-300 space-y-2">
@@ -108,12 +116,16 @@
                             <span id="label_berat_tagih" class="font-bold text-gray-800">1 Kg</span>
                         </div>
                         <div id="baris_biaya_cod" class="flex justify-between items-center hidden">
-                            <span class="text-gray-600 font-medium">Biaya COD (2%, dibayar pengirim):</span>
+                            <span class="text-gray-600 font-medium">Biaya COD (2%, min. Rp 2.000, dibayar pengirim):</span>
                             <span id="label_biaya_cod" class="font-bold text-gray-800">Rp 0</span>
                         </div>
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600 font-medium text-lg">Total Ongkos Kirim:</span>
                             <span id="label_total_ongkir" class="font-bold text-3xl text-blue-600">Rp 0</span>
+                        </div>
+                        <div id="baris_total_bayar" class="flex justify-between items-center border-t border-gray-200 pt-2 hidden">
+                            <span class="text-gray-600 font-medium">Total dibayar pengirim di loket (ongkir + biaya COD):</span>
+                            <span id="label_total_bayar" class="font-bold text-gray-800">Rp 0</span>
                         </div>
                         <p class="text-xs text-gray-400">Perkiraan tampilan saja. Nilai final dihitung ulang oleh server saat disimpan.</p>
                     </div>
@@ -131,41 +143,117 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const BIAYA_EXPRESS = 5000;
+        const FAKTOR_EXPRESS = 1.5; // Express = tarif +50%
+        const MIN_COD = 2000;       // biaya COD minimum Rp2.000
         const PERSEN_COD = 2;
+        const URL_ZONA = @json(url('/paket/zona'));
 
-        const zona = document.getElementById('zona_tujuan');
+        const kota = document.getElementById('kota_tujuan');
+        const info = document.getElementById('info_zona');
+        const boxManual = document.getElementById('zona_manual');
+        const zonaManual = document.getElementById('zona_tujuan');
         const berat = document.getElementById('berat_kg');
         const layanan = document.getElementById('jenis_layanan');
         const cek = document.getElementById('is_cod');
         const nilaiCod = document.getElementById('nilai_cod');
         const rupiah = n => 'Rp ' + n.toLocaleString('id-ID');
 
+        let hargaOtomatis = 0; // harga/kg dari zona hasil API
+
+        // Ambil angka murni dari kolom COD ("14.000" -> 14000); titik adalah pemisah ribuan.
+        const angkaCod = () => parseInt((nilaiCod.value || '').replace(/\D/g, '')) || 0;
+        function formatCod() {
+            const n = angkaCod();
+            nilaiCod.value = n > 0 ? n.toLocaleString('id-ID') : '';
+        }
+
+        function manualAktif() {
+            return !boxManual.classList.contains('hidden');
+        }
+
+        function hargaPerKg() {
+            if (manualAktif()) {
+                const opsi = zonaManual.options[zonaManual.selectedIndex];
+                return opsi ? (parseInt(opsi.dataset.harga) || 0) : 0;
+            }
+            return hargaOtomatis;
+        }
+
         function hitung() {
-            const opsi = zona.options[zona.selectedIndex];
-            const harga = opsi ? (parseInt(opsi.dataset.harga) || 0) : 0;
             const tagih = Math.max(1, Math.ceil(parseFloat(berat.value) || 0));
-            let total = harga * tagih + (layanan.value === 'Express' ? BIAYA_EXPRESS : 0);
+            let total = hargaPerKg() * tagih;
+            if (layanan.value === 'Express') total = Math.round(total * FAKTOR_EXPRESS);
 
             document.getElementById('label_berat_tagih').innerText = tagih + ' Kg';
             document.getElementById('label_total_ongkir').innerText = rupiah(total);
 
-            const baris = document.getElementById('baris_biaya_cod');
-            baris.classList.toggle('hidden', !cek.checked);
-            document.getElementById('label_biaya_cod').innerText =
-                rupiah(Math.round((parseInt(nilaiCod.value) || 0) * PERSEN_COD / 100));
+            document.getElementById('baris_biaya_cod').classList.toggle('hidden', !cek.checked);
+            const nilai = angkaCod();
+            const biaya = (cek.checked && nilai > 0) ? Math.max(MIN_COD, Math.round(nilai * PERSEN_COD / 100)) : 0;
+            document.getElementById('label_biaya_cod').innerText = rupiah(biaya);
+            document.getElementById('baris_total_bayar').classList.toggle('hidden', !cek.checked);
+            document.getElementById('label_total_bayar').innerText = rupiah(total + biaya);
         }
+
+        function tampilkanManual(pesan) {
+            boxManual.classList.remove('hidden');
+            hargaOtomatis = 0;
+            info.className = 'text-xs mt-1 text-orange-600';
+            info.innerText = pesan;
+            hitung();
+        }
+
+        async function cariZona() {
+            const nama = kota.value.trim();
+            if (!nama) return;
+
+            info.className = 'text-xs mt-1 text-gray-500';
+            info.innerText = 'Mencari zona...';
+
+            try {
+                const res = await fetch(URL_ZONA + '?kota=' + encodeURIComponent(nama), {
+                    headers: { 'Accept': 'application/json' },
+                });
+                if (!res.ok) throw new Error('gagal');
+                const data = await res.json();
+
+                if (data.zona) {
+                    boxManual.classList.add('hidden');
+                    zonaManual.value = ''; // kosong = server yang menentukan zona dari kota
+                    hargaOtomatis = parseInt(data.harga) || 0;
+                    info.className = 'text-xs mt-1 text-green-600';
+                    info.innerText = 'Zona otomatis: ' + data.zona;
+                    hitung();
+                } else {
+                    tampilkanManual('Kota tidak dikenali / layanan wilayah tidak tersedia. Pilih zona secara manual.');
+                }
+            } catch (e) {
+                tampilkanManual('Layanan wilayah tidak dapat dihubungi. Pilih zona secara manual.');
+            }
+        }
+
+        kota.addEventListener('change', cariZona);
+        nilaiCod.addEventListener('input', formatCod);
+        nilaiCod.form.addEventListener('submit', function () {
+            nilaiCod.value = angkaCod() > 0 ? String(angkaCod()) : ''; // kirim angka murni ke server
+        });
+        zonaManual.addEventListener('change', hitung);
+        [berat, layanan, nilaiCod].forEach(el => el.addEventListener('input', hitung));
+        layanan.addEventListener('change', hitung);
 
         cek.addEventListener('change', function () {
             document.getElementById('cod_input').classList.toggle('hidden', !this.checked);
             nilaiCod.required = this.checked;
             hitung();
         });
-        [zona, berat, layanan].forEach(el => el.addEventListener('input', hitung));
-        nilaiCod.addEventListener('input', hitung);
 
         nilaiCod.required = cek.checked;
-        hitung();
+        formatCod();
+        if (kota.value.trim() && !manualAktif()) {
+            cariZona();
+        } else {
+            hitung();
+        }
     });
 </script>
 @endsection

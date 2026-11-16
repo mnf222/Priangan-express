@@ -3,9 +3,15 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GantiPasswordController;
 use App\Http\Controllers\PaketController;
+use App\Http\Controllers\TrackingController;
 use App\Http\Middleware\PaksaGantiPassword;
 use App\Http\Middleware\PeranMiddleware;
 use Illuminate\Support\Facades\Route;
+
+// Halaman publik (tanpa login): cek resi, dibatasi 30 request/menit per IP
+Route::get('/cek-resi', [TrackingController::class, 'index'])
+    ->middleware('throttle:30,1')
+    ->name('cek-resi');
 
 // Login
 Route::get('/', fn () => view('auth.login'))->name('login');
@@ -25,6 +31,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/dashboard/loket', [PaketController::class, 'index']);
             Route::get('/paket', [PaketController::class, 'index']);
             Route::get('/paket/tambah', [PaketController::class, 'create']);
+            Route::get('/paket/zona', [PaketController::class, 'zonaPreview'])->middleware('throttle:60,1');
             Route::post('/paket/store', [PaketController::class, 'store']);
         });
 

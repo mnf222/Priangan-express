@@ -56,6 +56,11 @@
             @endif
         </nav>
 
+        <!-- Ganti password (Admin & Manajer dapat mengganti password sendiri) -->
+        <div class="px-4 pt-3">
+            <a href="{{ route('password.ganti') }}" class="{{ $biasa }}"><span class="text-sm font-medium">Ganti Password</span></a>
+        </div>
+
         <!-- Logout (POST + CSRF) -->
         <div class="p-4 border-t border-gray-700/50">
             <form action="{{ route('logout') }}" method="POST">

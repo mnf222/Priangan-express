@@ -58,6 +58,9 @@
                             <td class="py-4 px-6">
                                 <span class="inline-block px-2.5 py-1 text-xs font-semibold bg-gray-100 text-gray-800 rounded-md mb-1">{{ $p->zona_tujuan }}</span>
                                 <div class="text-xs font-medium text-blue-600">{{ $p->jenis_layanan }}</div>
+                                @if($p->zona_manual)
+                                    <div class="text-xs font-semibold text-orange-600">Zona manual</div>
+                                @endif
                             </td>
                             <td class="py-4 px-6">
                                 <div class="font-semibold text-gray-900">Rp {{ number_format($p->total_ongkir, 0, ',', '.') }}</div>

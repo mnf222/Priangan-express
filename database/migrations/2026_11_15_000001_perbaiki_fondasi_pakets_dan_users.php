@@ -38,7 +38,7 @@ return new class extends Migration
 
         // Isi tarif_per_kg paket lama dari ongkir yang sudah tersimpan
         DB::statement("UPDATE pakets
-            SET tarif_per_kg = ROUND((total_ongkir - IF(jenis_layanan = 'Express', 5000, 0)) / berat_tagih)
+            SET tarif_per_kg = ROUND(IF(jenis_layanan = 'Express', total_ongkir / 1.5, total_ongkir) / berat_tagih)
             WHERE berat_tagih > 0");
 
         // Hanya kurir yang wajib ganti password di login pertama
