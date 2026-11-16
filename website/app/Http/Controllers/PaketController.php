@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\AturanBisnisException;
 use App\Models\Paket;
 use App\Models\PaketRiwayat;
 use App\Models\TarifZona;
+use App\Models\User;
+use App\Services\PaketService;
 use App\Services\WilayahService;
+use App\Support\Biaya;
 use App\Support\Telepon;
-use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -16,9 +19,30 @@ use Illuminate\Validation\Rule;
 
 class PaketController extends Controller
 {
-    public function index()
+    public function __construct(private PaketService $layanan)
     {
-        $pakets = Paket::latest()->paginate(15);
+    }
+
+    /** Daftar paket, bisa difilter menurut status dan dicari (resi / nama). */
+    public function index(Request $request)
+    {
+        $request->validate([
+            'status' => ['nullable', Rule::in(array_keys(Paket::ALUR))],
+            'cari' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $pakets = Paket::query()
+            ->with('kurir:id,name,kode_user')
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->query('status')))
+            ->when($request->filled('cari'), function ($q) use ($request) {
+                $cari = '%' . $request->query('cari') . '%';
+                $q->where(fn ($w) => $w->where('no_resi', 'like', $cari)
+                    ->orWhere('nama_penerima', 'like', $cari)
+                    ->orWhere('nama_pengirim', 'like', $cari));
+            })
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
 
         return view('admin.paket.index', compact('pakets'));
     }
@@ -58,9 +82,9 @@ class PaketController extends Controller
 
         $data = $request->validate([
             'nama_pengirim' => ['required', 'string', 'max:255'],
-            'telepon_pengirim' => ['required', $this->aturanTelepon('pengirim')],
+            'telepon_pengirim' => ['required', Telepon::aturan('pengirim')],
             'nama_penerima' => ['required', 'string', 'max:255'],
-            'telepon_penerima' => ['required', $this->aturanTelepon('penerima')],
+            'telepon_penerima' => ['required', Telepon::aturan('penerima')],
             'alamat_penerima' => ['required', 'string', 'max:1000'],
             'kota_tujuan' => ['required', 'string', 'max:100'],
             'zona_tujuan' => ['nullable', Rule::exists('tarif_zonas', 'zona')], // terisi hanya saat fallback manual
@@ -76,7 +100,7 @@ class PaketController extends Controller
         $zonaManual = ! empty($data['zona_tujuan']);
 
         if ($zonaManual) {
-            $zona = TarifZona::findOrFail($data['zona_tujuan']);
+            $zona = TarifZona::findOrFail($data['zona_tujuan']); // paket ditandai "zona manual"
         } else {
             $zona = $wilayah->cariZona($data['kota_tujuan']);
 
@@ -90,11 +114,11 @@ class PaketController extends Controller
 
         // Ongkir dihitung HANYA di server; tarif disimpan statis di paket (butir 2).
         $tarifPerKg = (int) $zona->harga_per_kg;
-        $beratTagih = max(1, (int) ceil($data['berat_kg']));
-        $totalOngkir = Paket::hitungOngkir($tarifPerKg, $beratTagih, $data['jenis_layanan']);
+        $beratTagih = Biaya::beratTagih((float) $data['berat_kg']);
+        $totalOngkir = Biaya::ongkir($tarifPerKg, $beratTagih, $data['jenis_layanan']);
 
         $nilaiCod = $isCod ? (int) $data['nilai_cod'] : 0;
-        $biayaCod = $isCod ? Paket::hitungBiayaCod($nilaiCod) : 0;
+        $biayaCod = $isCod ? Biaya::biayaCod($nilaiCod) : 0;
 
         $paket = $this->simpanDenganResi([
             'nama_pengirim' => $data['nama_pengirim'],
@@ -114,24 +138,66 @@ class PaketController extends Controller
             'is_cod' => $isCod,
             'nilai_cod' => $nilaiCod,
             'biaya_cod' => $biayaCod,
+            'tanggal_masuk' => Carbon::today()->toDateString(),
             'user_id' => $request->user()->id,
         ], $request->user()->id);
 
-        return redirect('/dashboard/loket')
+        return redirect('/paket')
             ->with('success', 'Paket berhasil ditambahkan dengan Resi: ' . $paket->no_resi);
     }
 
-    /** Telepon wajib: tanpa huruf, minimal 10 digit (butir 1). */
-    private function aturanTelepon(string $label): Closure
+    /** Detail paket: data lengkap, riwayat status, dan tombol aksi Admin. */
+    public function show(Paket $paket)
     {
-        return function (string $attribute, mixed $value, Closure $fail) use ($label) {
-            $value = (string) $value;
-            $digit = strlen(Telepon::normalisasi($value));
+        $paket->load([
+            'kurir:id,name,kode_user',
+            'riwayats' => fn ($q) => $q->with('user:id,name,peran')->orderByDesc('created_at')->orderByDesc('id'),
+        ]);
 
-            if (! preg_match('/^[0-9+\-\s()]+$/', $value) || $digit < 10 || $digit > 15) {
-                $fail("Nomor telepon {$label} tidak valid: hanya angka, minimal 10 digit.");
-            }
-        };
+        $kurirs = User::where('peran', 'kurir')
+            ->where('aktif', true)
+            ->withCount(['paketsDibawa as dibawa' => fn ($q) => $q->where('status', Paket::DIKIRIM)])
+            ->orderBy('name')
+            ->get();
+
+        return view('admin.paket.show', compact('paket', 'kurirs'));
+    }
+
+    public function transit(Request $request, Paket $paket)
+    {
+        return $this->jalankan(fn () => $this->layanan->keTransit($paket->id, $request->user()), 'Status paket menjadi Transit.');
+    }
+
+    public function tugaskan(Request $request, Paket $paket)
+    {
+        $data = $request->validate(['kurir_id' => ['required', 'integer']]);
+
+        return $this->jalankan(
+            fn () => $this->layanan->tugaskan($paket->id, (int) $data['kurir_id'], $request->user()),
+            'Paket berhasil ditugaskan. Status menjadi Dikirim.'
+        );
+    }
+
+    public function retur(Request $request, Paket $paket)
+    {
+        $data = $request->validate(['catatan' => ['nullable', 'string', 'max:255']]);
+
+        return $this->jalankan(
+            fn () => $this->layanan->retur($paket->id, $request->user(), $data['catatan'] ?? null),
+            'Status paket menjadi Retur.'
+        );
+    }
+
+    /** Jalankan aksi; jika melanggar aturan bisnis, tampilkan pesannya (bukan error 500). */
+    private function jalankan(\Closure $aksi, string $pesanSukses)
+    {
+        try {
+            $aksi();
+        } catch (AturanBisnisException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', $pesanSukses);
     }
 
     /**
@@ -148,7 +214,7 @@ class PaketController extends Controller
                     PaketRiwayat::create([
                         'paket_id' => $paket->id,
                         'status' => Paket::DITERIMA,
-                        'keterangan' => 'Paket didaftarkan oleh Admin Loket',
+                        'keterangan' => 'Paket didaftarkan di loket',
                         'user_id' => $userId,
                     ]);
 
@@ -164,6 +230,7 @@ class PaketController extends Controller
         throw new \RuntimeException('Gagal membuat nomor resi.');
     }
 
+    /** Format PKE-YYMMDD-0001, urutan reset tiap hari. */
     private function resiBerikutnya(): string
     {
         $awalan = 'PKE-' . Carbon::now()->format('ymd') . '-';
