@@ -17,20 +17,70 @@
     $daftarStatus = ['Diterima', 'Transit', 'Dikirim', 'Terkirim', 'Gagal Kirim', 'Retur'];
 @endphp
 <div class="max-w-7xl mx-auto">
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <form action="{{ url('/paket') }}" method="GET" class="flex flex-wrap gap-2">
-            <input type="text" name="cari" value="{{ request('cari') }}" placeholder="Cari resi / nama"
-                class="px-3 py-2 rounded-lg border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-            <select name="status" class="px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white">
-                <option value="">Semua status</option>
-                @foreach($daftarStatus as $s)
-                    <option value="{{ $s }}" @selected(request('status') === $s)>{{ $s }}</option>
-                @endforeach
-            </select>
-            <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white text-sm font-semibold px-4 py-2 rounded-lg">Filter</button>
+    @if($errors->any())
+        <div class="mb-4 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg">
+            <ul class="text-sm font-medium text-red-700 list-disc pl-5">
+                @foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach
+            </ul>
+        </div>
+    @endif
+
+    @php
+        $kolomFilter = 'w-full px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none';
+        $adaFilter = collect(['cari', 'status', 'kurir_id', 'dari', 'sampai', 'cod', 'perlu_verifikasi'])->contains(fn ($k) => request()->filled($k));
+    @endphp
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-6">
+        <form action="{{ url('/paket') }}" method="GET" class="flex-1 bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="lg:col-span-2">
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Cari</label>
+                    <input type="text" name="cari" value="{{ request('cari') }}" maxlength="50" placeholder="Resi, nama, telepon, atau kota" class="{{ $kolomFilter }}">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Status</label>
+                    <select name="status" class="{{ $kolomFilter }}">
+                        <option value="">Semua status</option>
+                        @foreach($daftarStatus as $s)
+                            <option value="{{ $s }}" @selected(request('status') === $s)>{{ $s }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Kurir</label>
+                    <select name="kurir_id" class="{{ $kolomFilter }}">
+                        <option value="">Semua kurir</option>
+                        @foreach($kurirs as $k)
+                            <option value="{{ $k->id }}" @selected((string) request('kurir_id') === (string) $k->id)>{{ $k->kode_user }} - {{ $k->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Tanggal masuk dari</label>
+                    <input type="date" name="dari" value="{{ request('dari') }}" class="{{ $kolomFilter }}">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Sampai</label>
+                    <input type="date" name="sampai" value="{{ request('sampai') }}" class="{{ $kolomFilter }}">
+                </div>
+                <div class="lg:col-span-2 flex items-end gap-5 pb-2">
+                    <label class="flex items-center gap-2 text-sm text-gray-700">
+                        <input type="checkbox" name="cod" value="1" @checked(request()->boolean('cod'))> Hanya COD
+                    </label>
+                    <label class="flex items-center gap-2 text-sm text-gray-700">
+                        <input type="checkbox" name="perlu_verifikasi" value="1" @checked(request()->boolean('perlu_verifikasi'))> Perlu verifikasi
+                    </label>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 mt-4">
+                <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white text-sm font-semibold px-5 py-2 rounded-lg">Terapkan Filter</button>
+                @if($adaFilter)
+                    <a href="{{ url('/paket') }}" class="text-sm font-semibold text-gray-500 hover:text-gray-800">Reset</a>
+                @endif
+                <span class="text-xs text-gray-500 ml-auto">{{ $pakets->total() }} paket ditemukan</span>
+            </div>
         </form>
 
-        <a href="{{ url('/paket/tambah') }}" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-lg shadow-sm transition-colors text-center">
+        <a href="{{ url('/paket/tambah') }}" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-lg shadow-sm transition-colors text-center whitespace-nowrap">
             + Tambah Paket Baru
         </a>
     </div>

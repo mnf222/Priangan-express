@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GantiPasswordController;
+use App\Http\Controllers\ImporCsvController;
 use App\Http\Controllers\KurirController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PaketController;
@@ -14,13 +15,29 @@ use App\Http\Middleware\PeranMiddleware;
 use Illuminate\Support\Facades\Route;
 
 // ---------- Publik (tanpa login) ----------
-// Cek resi, dibatasi 30 request/menit per IP
-Route::get('/cek-resi', [TrackingController::class, 'index'])
+// Cek resi
+Route::get('/', [TrackingController::class, 'index'])
     ->middleware('throttle:30,1')
     ->name('cek-resi');
 
-// Login
-Route::get('/', fn () => view('auth.login'))->name('login');
+// Alamat lama /cek-resi tetap bekerja (dialihkan ke halaman utama)
+Route::get('/cek-resi', fn () => redirect('/' . (request()->getQueryString() ? '?' . request()->getQueryString() : '')));
+
+// Login staf
+Route::get('/login', fn () => view('auth.login'))->name('login');
+Route::post('/login-proses', [AuthController::class, 'login']);
+
+// ---------- Publik (tanpa login) ----------
+// Cek resi
+Route::get('/', [TrackingController::class, 'index'])
+    ->middleware('throttle:30,1')
+    ->name('cek-resi');
+
+// Alamat lama /cek-resi tetap bekerja (dialihkan ke halaman utama)
+Route::get('/cek-resi', fn () => redirect('/' . (request()->getQueryString() ? '?' . request()->getQueryString() : '')));
+
+// Login staf
+Route::get('/login', fn () => view('auth.login'))->name('login');
 Route::post('/login-proses', [AuthController::class, 'login']);
 
 // ---------- Wajib login ----------
@@ -52,9 +69,14 @@ Route::middleware('auth')->group(function () {
             Route::post('/paket/{paket}/transit', [PaketController::class, 'transit'])->whereNumber('paket');
             Route::post('/paket/{paket}/tugaskan', [PaketController::class, 'tugaskan'])->whereNumber('paket');
             Route::post('/paket/{paket}/retur', [PaketController::class, 'retur'])->whereNumber('paket');
+            Route::post('/paket/{paket}/update', [PaketController::class, 'update'])->whereNumber('paket');
 
             Route::get('/setoran-cod', [SetoranCodController::class, 'index']);
             Route::post('/setoran-cod/{paket}', [SetoranCodController::class, 'store'])->whereNumber('paket');
+
+            Route::get('/impor-csv', [ImporCsvController::class, 'index']);
+            Route::post('/impor-csv', [ImporCsvController::class, 'store']);
+            Route::post('/impor-csv/bawaan', [ImporCsvController::class, 'bawaan']);
 
             Route::get('/kurir/tambah', [KurirController::class, 'create']);
             Route::post('/kurir', [KurirController::class, 'store']);

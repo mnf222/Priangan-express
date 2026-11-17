@@ -21,13 +21,13 @@
     <header class="bg-[#161E2D] py-6">
         <div class="max-w-2xl mx-auto px-4 text-center">
             <h1 class="text-white text-xl font-bold tracking-wide">Priangan Kilat Express</h1>
-            <p class="text-gray-400 text-sm mt-1">Lacak kiriman Anda</p>
+            <p class="text-gray-400 text-sm mt-1">Lacak kiriman Anda  </p>
+            <a href="{{ url('/login') }}" class="inline-block mt-3 text-xs text-gray-300 hover:text-white underline">Login Staf</a>
         </div>
     </header>
 
     <main class="max-w-2xl mx-auto px-4 py-8">
-        <form action="{{ url('/cek-resi') }}" method="GET" class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
-            <label for="resi" class="block text-sm font-semibold text-gray-600 mb-2">Nomor Resi</label>
+<form action="{{ url('/') }}" method="GET" class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">             <label for="resi" class="block text-sm font-semibold text-gray-600 mb-2">Nomor Resi</label>
             <div class="flex flex-col sm:flex-row gap-3">
                 <input type="text" id="resi" name="resi" value="{{ $resi ?? old('resi') }}" required maxlength="30"
                     placeholder="Contoh: PKE-261115-0001"

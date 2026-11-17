@@ -27,7 +27,7 @@
             <span class="px-3 py-1 text-sm font-semibold rounded-full {{ $warnaStatus[$paket->status] ?? 'bg-gray-100 text-gray-800' }}">{{ $paket->status }}</span>
         </div>
         <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-sm">
-            <div><dt class="text-gray-500">Pengirim</dt><dd class="font-semibold">{{ $paket->nama_pengirim }} ({{ $paket->telepon_pengirim }})</dd></div>
+            <div><dt class="text-gray-500">Pengirim</dt><dd class="font-semibold">{{ $paket->nama_pengirim }}</dd></div>
             <div><dt class="text-gray-500">Penerima</dt><dd class="font-semibold">{{ $paket->nama_penerima }} ({{ $paket->telepon_penerima }})</dd></div>
             <div class="md:col-span-2"><dt class="text-gray-500">Alamat</dt><dd class="font-semibold">{{ $paket->alamat_penerima }}</dd></div>
             <div><dt class="text-gray-500">Kota / Zona</dt><dd class="font-semibold">{{ $paket->kota_tujuan ?? '-' }} / {{ $paket->zona_tujuan }} @if($paket->zona_manual)<span class="text-orange-600">(zona manual)</span>@endif</dd></div>
@@ -92,6 +92,102 @@
         @else
             <p class="text-sm text-gray-600">Status {{ $paket->status }} bersifat final dan tidak dapat diubah lagi.</p>
         @endif
+    </div>
+
+    <!-- Edit data paket -->
+    @php
+        $bolehEdit = $paket->bolehDiedit();
+        $ubahBiaya = $paket->bolehUbahBiaya();
+        $codKunci = $paket->codTerkunci();
+        $in = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none';
+    @endphp
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <details @if($errors->any()) open @endif>
+            <summary class="font-bold text-gray-800 cursor-pointer">Edit Data Paket</summary>
+
+            @if(! $bolehEdit)
+                <p class="mt-4 text-sm text-gray-600">Paket berstatus {{ $paket->status }} bersifat final, datanya tidak dapat diedit.</p>
+            @else
+                @if($errors->any())
+                    <div class="mt-4 bg-red-50 border-l-4 border-red-500 p-3 rounded-r-lg">
+                        <ul class="text-sm font-medium text-red-700 list-disc pl-5">
+                            @foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <form action="{{ url('/paket/' . $paket->id . '/update') }}" method="POST" class="mt-4 space-y-5">
+                    @csrf
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-500 mb-1">Nama pengirim</label>
+                            <input type="text" name="nama_pengirim" value="{{ old('nama_pengirim', $paket->nama_pengirim) }}" required maxlength="255" class="{{ $in }}">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-500 mb-1">Nama penerima</label>
+                            <input type="text" name="nama_penerima" value="{{ old('nama_penerima', $paket->nama_penerima) }}" required maxlength="255" class="{{ $in }}">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-500 mb-1">Telepon penerima</label>
+                            <input type="text" name="telepon_penerima" value="{{ old('telepon_penerima', $paket->telepon_penerima) }}" required class="{{ $in }}">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold text-gray-500 mb-1">Alamat penerima</label>
+                            <textarea name="alamat_penerima" rows="2" required maxlength="1000" class="{{ $in }}">{{ old('alamat_penerima', $paket->alamat_penerima) }}</textarea>
+                        </div>
+                    </div>
+
+                    @if($ubahBiaya)
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-100">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-500 mb-1">Kota tujuan</label>
+                                <input type="text" name="kota_tujuan" value="{{ old('kota_tujuan', $paket->kota_tujuan) }}" required maxlength="100" class="{{ $in }}">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-500 mb-1">Zona tujuan</label>
+                                <select name="zona_tujuan" required class="{{ $in }}">
+                                    @foreach($zonas as $z)
+                                        <option value="{{ $z->zona }}" @selected(old('zona_tujuan', $paket->zona_tujuan) === $z->zona)>{{ $z->zona }} (Rp {{ number_format($z->harga_per_kg, 0, ',', '.') }}/kg)</option>
+                                    @endforeach
+                                </select>
+                                <p class="text-xs text-gray-500 mt-1">Tarif paket ini tetap Rp {{ number_format($paket->tarif_per_kg, 0, ',', '.') }}/kg selama zona tidak diganti. Jika zona diganti, tarif zona baru yang berlaku saat ini dipakai.</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-500 mb-1">Berat aktual (kg)</label>
+                                <input type="number" name="berat_kg" step="0.01" min="0.1" max="1000" required value="{{ old('berat_kg', (float) $paket->berat_kg ?: '') }}" class="{{ $in }}">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-500 mb-1">Layanan</label>
+                                <select name="jenis_layanan" required class="{{ $in }}">
+                                    @foreach(['Reguler', 'Express'] as $l)
+                                        <option value="{{ $l }}" @selected(old('jenis_layanan', $paket->jenis_layanan) === $l)>{{ $l }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            @if(! $codKunci)
+                                <div class="md:col-span-2 flex flex-wrap items-end gap-4">
+                                    <label class="flex items-center gap-2 text-sm text-gray-700 pb-2">
+                                        <input type="checkbox" name="is_cod" value="1" @checked(old('is_cod', $paket->is_cod))> Paket COD
+                                    </label>
+                                    <div class="flex-1 min-w-[12rem]">
+                                        <label class="block text-xs font-semibold text-gray-500 mb-1">Nilai COD (Rp)</label>
+                                        <input type="text" inputmode="numeric" name="nilai_cod" value="{{ old('nilai_cod', $paket->nilai_cod ?: '') }}" class="{{ $in }}">
+                                    </div>
+                                </div>
+                            @else
+                                <p class="md:col-span-2 text-xs text-gray-500">Nilai COD terkunci karena uang COD sudah disetor.</p>
+                            @endif
+                        </div>
+                        <p class="text-xs text-gray-500">Ongkos kirim dan biaya COD dihitung ulang otomatis oleh server saat disimpan.</p>
+                    @else
+                        <p class="text-xs text-gray-500 pt-4 border-t border-gray-100">Berat, zona, layanan, dan COD terkunci karena paket sudah diserahkan ke kurir. Hanya data pengirim dan penerima yang dapat diedit.</p>
+                    @endif
+
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-lg">Simpan Perubahan</button>
+                </form>
+            @endif
+        </details>
     </div>
 
     <!-- Riwayat -->

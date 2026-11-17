@@ -1,0 +1,9 @@
+{
+  "appId": "id.priangankilat.kurir",
+  "appName": "Priangan Kilat Kurir",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

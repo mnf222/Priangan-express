@@ -33,7 +33,7 @@ class Paket extends Model
     ];
 
     protected $fillable = [
-        'no_resi', 'nama_pengirim', 'telepon_pengirim', 'nama_penerima', 'telepon_penerima',
+        'no_resi', 'nama_pengirim', 'nama_penerima', 'telepon_penerima',
         'alamat_penerima', 'kota_tujuan', 'zona_tujuan', 'zona_manual', 'berat_kg', 'berat_tagih',
         'tarif_per_kg', 'total_ongkir', 'jenis_layanan', 'status', 'jumlah_gagal', 'is_cod',
         'nilai_cod', 'biaya_cod', 'tanggal_masuk', 'user_id', 'kurir_id', 'cod_disetor_at',
@@ -67,6 +67,30 @@ class Paket extends Model
         }
 
         return true;
+    }
+
+    /** Status final (Terkirim / Retur): tidak punya status lanjutan. */
+    public function sudahFinal(): bool
+    {
+        return (self::ALUR[$this->status] ?? []) === [];
+    }
+
+    /** Data paket boleh diedit Admin: selama belum final, atau final tetapi datanya masih perlu verifikasi (hasil impor). */
+    public function bolehDiedit(): bool
+    {
+        return ! $this->sudahFinal() || $this->perlu_verifikasi;
+    }
+
+    /** Berat, zona, layanan dan COD hanya boleh diubah sebelum paket diserahkan ke kurir (atau saat perlu verifikasi). */
+    public function bolehUbahBiaya(): bool
+    {
+        return in_array($this->status, [self::DITERIMA, self::TRANSIT], true) || $this->perlu_verifikasi;
+    }
+
+    /** Setelah uang COD disetor, nilai COD tidak boleh diubah lagi. */
+    public function codTerkunci(): bool
+    {
+        return $this->cod_disetor_at !== null;
     }
 
     public function riwayats(): HasMany

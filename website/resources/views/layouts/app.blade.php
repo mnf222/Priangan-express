@@ -57,6 +57,7 @@
                 <a href="{{ url('/kurir') }}" class="{{ request()->is('kurir*') ? $aktif : $biasa }}"><span class="text-sm font-medium">Data Kurir</span></a>
                 <a href="{{ url('/pelanggan') }}" class="{{ request()->is('pelanggan*') ? $aktif : $biasa }}"><span class="text-sm font-medium">Data Pelanggan</span></a>
                 <a href="{{ url('/tarif') }}" class="{{ request()->is('tarif') ? $aktif : $biasa }}"><span class="text-sm font-medium">Lihat Tarif</span></a>
+                <a href="{{ url('/impor-csv') }}" class="{{ request()->is('impor-csv') ? $aktif : $biasa }}"><span class="text-sm font-medium">Impor Data CSV</span></a>
             @endif
 
             @if($user->peran === 'manajer')
