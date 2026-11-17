@@ -35,10 +35,6 @@
                             <label class="block text-sm font-semibold text-gray-600 mb-1">Nama Pengirim</label>
                             <input type="text" name="nama_pengirim" value="{{ old('nama_pengirim') }}" required class="{{ $input }}">
                         </div>
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-600 mb-1">No. Telepon / WhatsApp</label>
-                            <input type="text" name="telepon_pengirim" value="{{ old('telepon_pengirim') }}" required class="{{ $input }}">
-                        </div>
                     </div>
                 </div>
 

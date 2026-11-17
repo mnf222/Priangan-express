@@ -86,7 +86,6 @@ class DemoSeeder extends Seeder
 
         $paket = Paket::firstOrCreate(['no_resi' => $resi], [
             'nama_pengirim' => 'Toko Demo',
-            'telepon_pengirim' => '081355500000',
             'nama_penerima' => $b['penerima'] ?? "Penerima Demo {$urut}",
             'telepon_penerima' => $b['telepon_penerima'] ?? '081234567000',
             'alamat_penerima' => $b['alamat_penerima'] ?? '-',

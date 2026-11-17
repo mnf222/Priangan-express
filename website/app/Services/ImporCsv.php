@@ -35,7 +35,6 @@ class ImporCsv
         'resi' => ['no_resi', 'resi', 'nomor_resi'],
         'tanggal' => ['tanggal_terima', 'tanggal_masuk', 'tanggal', 'tgl_terima'],
         'pengirim' => ['nama_pengirim', 'pengirim'],
-        'telepon_pengirim' => ['telepon_pengirim', 'hp_pengirim', 'no_hp_pengirim'],
         'penerima' => ['nama_penerima', 'penerima'],
         'telepon_penerima' => ['telepon_penerima', 'hp_penerima', 'no_hp_penerima', 'telepon', 'no_hp', 'hp'],
         'zona' => ['zona', 'zona_tujuan'],
@@ -220,7 +219,6 @@ class ImporCsv
 
         $paket->forceFill([
             'nama_pengirim' => Csv::namaRapi(Csv::ambil($baris, self::ALIAS['pengirim'])) ?: '-',
-            'telepon_pengirim' => Telepon::normalisasi(Csv::ambil($baris, self::ALIAS['telepon_pengirim'])),
             'nama_penerima' => Csv::namaRapi(Csv::ambil($baris, self::ALIAS['penerima'])) ?: '-',
             'telepon_penerima' => Telepon::normalisasi(Csv::ambil($baris, self::ALIAS['telepon_penerima'])),
             'alamat_penerima' => Csv::ambil($baris, self::ALIAS['alamat']) ?: '-',

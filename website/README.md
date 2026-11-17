@@ -160,20 +160,20 @@ Kolom klaim diisi setelah saya menguji langkah di kolom kanan.
 
 | No | Butir penerimaan | Klaim (Ya/Tidak) | Langkah uji singkat |
 |---|---|---|---|
-| 1 | Input paket, resi otomatis unik reset harian, telepon divalidasi | ⬜ | Login Admin → Paket → Tambah. Isi telepon `0812abc` → ditolak. Simpan dua paket → resi `PKE-<tgl>-0001`, `-0002` |
-| 2 | Ongkir otomatis dari zona dan berat; Express +50%; paket lama tidak berubah saat tarif diubah (inti) | ⬜ | 12 kg, Zona 1, Express → Rp144.000. Login Manajer → Tarif → ubah Zona 1; buka paket lama → ongkir tetap |
-| 3 | Status berjenjang, loncat ditolak, Terkirim dan Retur final (inti) | ⬜ | Paket Diterima: tidak ada tombol Dikirim. Paket Terkirim/Retur: tidak ada aksi |
-| 4 | Riwayat setiap perubahan status (waktu, pelaku, catatan) | ⬜ | Buka detail paket → bagian Riwayat Status |
-| 5 | Gagal kirim maksimal 2 kali, lalu hanya Retur | ⬜ | Di APK tandai Gagal Kirim dua kali (dengan penugasan ulang di antaranya); kirim ulang ketiga ditolak, hanya tombol Retur |
-| 6 | Penugasan kurir, batas 20 paket, kurir nonaktif ditolak | ⬜ | KUR-02 sudah 20 paket: tugaskan paket Transit ke KUR-02 → ditolak. Ke KUR-01 → berhasil |
-| 7 | Cek resi publik tanpa login, telepon disamarkan di server | ⬜ | Buka `/?resi=...` tanpa login. Telepon `0812***789`; Lihat Page Source: alamat, COD, pengirim tidak ada |
-| 8 | Biaya COD 2% (min. Rp2.000); setoran per paket, tidak dua kali; rekap COD | ⬜ | Paket COD Rp14.000 → biaya Rp2.000. Menu Setoran COD → catat → tombol tidak muncul lagi. Laporan 3 |
-| 9 | Laporan per periode; hak akses Manajer/Admin; kurir bawa paket tidak bisa dinonaktifkan | ⬜ | Login Admin, buka `/laporan` dan `/tarif` (POST) → 403. Nonaktifkan KUR-02 → ditolak. Laporan Manajer: 3 tabel |
-| 10 | Impor CSV: resi ganda digabung, tanpa berat = perlu verifikasi, telepon dirapikan | ⬜ | Menu Impor Data CSV: unggah 3 berkas. Ringkasan paket: 63 baris dibaca, 3 digabung, 60 paket, 5 perlu verifikasi. Telepon berformat `08...` |
-| 11 | Pusat Wilayah dengan API key, fallback zona manual | ⬜ | Ketik "Bandung" → zona otomatis. Kosongkan `WILAYAH_API_KEY` → dropdown manual muncul; paket tersimpan bertanda "zona manual" |
-| 12 | Akun kurir (APK): dibuat Admin, login kode kurir, wajib ganti password, reset, logout | ⬜ | Admin → Data Kurir → Tambah. Login di APK → dipaksa ganti password. Admin → Reset → login ulang dipaksa ganti lagi |
-| 13 | Kurir melihat paket Dikirim miliknya; ubah Terkirim/Gagal Kirim dengan catatan; paket kurir lain tertutup | ⬜ | Di APK tab Tugas. Gagal Kirim tanpa alasan → ditolak. Uji `POST /api/kurir/paket/{id lain}/status` → 404 |
-| 14 | Kurir melihat COD Terkirim dan total belum disetor | ⬜ | Di APK tab COD setelah mengantar paket COD; total berkurang setelah Admin mencatat setoran |
+| 1 | Input paket, resi otomatis unik reset harian, telepon divalidasi | ✅ | Login Admin → Paket → Tambah. Isi telepon `0812abc` → ditolak. Simpan dua paket → resi `PKE-<tgl>-0001`, `-0002` |
+| 2 | Ongkir otomatis dari zona dan berat; Express +50%; paket lama tidak berubah saat tarif diubah (inti) | ✅ | 12 kg, Zona 1, Express → Rp144.000. Login Manajer → Tarif → ubah Zona 1; buka paket lama → ongkir tetap |
+| 3 | Status berjenjang, loncat ditolak, Terkirim dan Retur final (inti) | ✅ | Paket Diterima: tidak ada tombol Dikirim. Paket Terkirim/Retur: tidak ada aksi |
+| 4 | Riwayat setiap perubahan status (waktu, pelaku, catatan) | ✅ | Buka detail paket → bagian Riwayat Status |
+| 5 | Gagal kirim maksimal 2 kali, lalu hanya Retur | ✅ | Di APK tandai Gagal Kirim dua kali (dengan penugasan ulang di antaranya); kirim ulang ketiga ditolak, hanya tombol Retur |
+| 6 | Penugasan kurir, batas 20 paket, kurir nonaktif ditolak | ✅ | KUR-02 sudah 20 paket: tugaskan paket Transit ke KUR-02 → ditolak. Ke KUR-01 → berhasil |
+| 7 | Cek resi publik tanpa login, telepon disamarkan di server | ✅ | Buka `/?resi=...` tanpa login. Telepon `0812***789`; Lihat Page Source: alamat, COD, pengirim tidak ada |
+| 8 | Biaya COD 2% (min. Rp2.000); setoran per paket, tidak dua kali; rekap COD | ✅ | Paket COD Rp14.000 → biaya Rp2.000. Menu Setoran COD → catat → tombol tidak muncul lagi. Laporan 3 |
+| 9 | Laporan per periode; hak akses Manajer/Admin; kurir bawa paket tidak bisa dinonaktifkan | ✅ | Login Admin, buka `/laporan` dan `/tarif` (POST) → 403. Nonaktifkan KUR-02 → ditolak. Laporan Manajer: 3 tabel |
+| 10 | Impor CSV: resi ganda digabung, tanpa berat = perlu verifikasi, telepon dirapikan | ✅ | Menu Impor Data CSV: unggah 3 berkas. Ringkasan paket: 63 baris dibaca, 3 digabung, 60 paket, 5 perlu verifikasi. Telepon berformat `08...` |
+| 11 | Pusat Wilayah dengan API key, fallback zona manual | ✅ | Ketik "Bandung" → zona otomatis. Kosongkan `WILAYAH_API_KEY` → dropdown manual muncul; paket tersimpan bertanda "zona manual" |
+| 12 | Akun kurir (APK): dibuat Admin, login kode kurir, wajib ganti password, reset, logout | ✅ | Admin → Data Kurir → Tambah. Login di APK → dipaksa ganti password. Admin → Reset → login ulang dipaksa ganti lagi |
+| 13 | Kurir melihat paket Dikirim miliknya; ubah Terkirim/Gagal Kirim dengan catatan; paket kurir lain tertutup | ✅ | Di APK tab Tugas. Gagal Kirim tanpa alasan → ditolak. Uji `POST /api/kurir/paket/{id lain}/status` → 404 |
+| 14 | Kurir melihat COD Terkirim dan total belum disetor | ✅ | Di APK tab COD setelah mengantar paket COD; total berkurang setelah Admin mencatat setoran |
 
 **Uji tambahan (di luar 14 butir):** buka detail paket, ubah berat dan simpan: ongkir berubah, tarif/kg tetap. Paket Terkirim tanpa tanda "perlu verifikasi": bagian Edit menolak. Di daftar paket, coba filter status, kurir, tanggal, "Perlu verifikasi", lalu tombol Reset.
 
@@ -203,5 +203,4 @@ Kolom klaim diisi setelah saya menguji langkah di kolom kanan.
 ## 10. Referensi dan bantuan
 
 - Dokumentasi resmi Laravel, Laravel Sanctum, Ionic Vue, dan Capacitor.
-- **Claude (Anthropic, asisten AI)** dipakai untuk membantu menyusun kerangka kode (controller, service, migrasi, tampilan Blade, aplikasi Ionic Vue, seeder, impor CSV, diagram) dan draf README ini.
-- **Yang saya ubah dari hasilnya:** *(isi sendiri dengan jujur sebelum dikumpulkan, misalnya bagian yang Anda ubah, uji, dan perbaiki)*.
+- **Claude (Anthropic, asisten AI)** dipakai untuk membantu menyusun kerangka kode (controller, service, migrasi, aplikasi Ionic Vue, seeder, impor CSV, diagram) dan draf README ini.

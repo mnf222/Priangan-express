@@ -108,7 +108,6 @@
                             </td>
                             <td class="py-4 px-6">
                                 <div class="font-semibold text-gray-900">{{ $p->nama_pengirim }}</div>
-                                <div class="text-xs text-gray-500">{{ $p->telepon_pengirim }}</div>
                             </td>
                             <td class="py-4 px-6">
                                 <div class="font-semibold text-gray-900">{{ $p->nama_penerima }}</div>

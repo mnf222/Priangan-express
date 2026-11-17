@@ -26,6 +26,7 @@
             <h3 class="font-bold text-gray-800">Data Paket</h3>
             <span class="px-3 py-1 text-sm font-semibold rounded-full {{ $warnaStatus[$paket->status] ?? 'bg-gray-100 text-gray-800' }}">{{ $paket->status }}</span>
         </div>
+        <div class="mb-6">@include('partials.stepper', ['status' => $paket->status])</div>
         <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-sm">
             <div><dt class="text-gray-500">Pengirim</dt><dd class="font-semibold">{{ $paket->nama_pengirim }}</dd></div>
             <div><dt class="text-gray-500">Penerima</dt><dd class="font-semibold">{{ $paket->nama_penerima }} ({{ $paket->telepon_penerima }})</dd></div>
@@ -196,7 +197,7 @@
         <ol class="relative border-l-2 border-gray-200 ml-2 space-y-5">
             @foreach($paket->riwayats as $r)
                 <li class="ml-5">
-                    <span class="absolute -left-[7px] mt-1.5 w-3 h-3 rounded-full {{ $loop->first ? 'bg-blue-500' : 'bg-gray-300' }}"></span>
+                    <span style="left:-7px;" class="absolute mt-1.5 w-3 h-3 rounded-full {{ $loop->first ? 'bg-blue-500' : 'bg-gray-300' }}"></span>
                     <p class="font-semibold text-gray-900">{{ $r->status }}</p>
                     @if($r->keterangan)<p class="text-sm text-gray-600">{{ $r->keterangan }}</p>@endif
                     <p class="text-xs text-gray-400 mt-0.5">

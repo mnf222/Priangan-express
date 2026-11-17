@@ -21,13 +21,14 @@
     <header class="bg-[#161E2D] py-6">
         <div class="max-w-2xl mx-auto px-4 text-center">
             <h1 class="text-white text-xl font-bold tracking-wide">Priangan Kilat Express</h1>
-            <p class="text-gray-400 text-sm mt-1">Lacak kiriman Anda  </p>
+            <p class="text-gray-400 text-sm mt-1">Lacak kiriman Anda</p>
             <a href="{{ url('/login') }}" class="inline-block mt-3 text-xs text-gray-300 hover:text-white underline">Login Staf</a>
         </div>
     </header>
 
     <main class="max-w-2xl mx-auto px-4 py-8">
-<form action="{{ url('/') }}" method="GET" class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">             <label for="resi" class="block text-sm font-semibold text-gray-600 mb-2">Nomor Resi</label>
+        <form action="{{ url('/') }}" method="GET" class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
+            <label for="resi" class="block text-sm font-semibold text-gray-600 mb-2">Nomor Resi</label>
             <div class="flex flex-col sm:flex-row gap-3">
                 <input type="text" id="resi" name="resi" value="{{ $resi ?? old('resi') }}" required maxlength="30"
                     placeholder="Contoh: PKE-261115-0001"
@@ -54,6 +55,10 @@
                         </span>
                     </div>
 
+                    <div class="py-6 border-b border-gray-100">
+                        @include('partials.stepper', ['status' => $hasil['status']])
+                    </div>
+
                     <div class="py-4 border-b border-gray-100">
                         <p class="text-xs text-gray-500 uppercase tracking-wider">Telepon Penerima</p>
                         <p class="font-semibold text-gray-800">{{ $hasil['telepon_penerima'] }}</p>
@@ -63,7 +68,7 @@
                     <ol class="relative border-l-2 border-gray-200 ml-2 space-y-6">
                         @foreach($hasil['riwayat'] as $r)
                             <li class="ml-5">
-                                <span class="absolute -left-[7px] mt-1.5 w-3 h-3 rounded-full {{ $loop->first ? ($warna[$r['status']] ?? 'bg-gray-500') : 'bg-gray-300' }}"></span>
+                                <span style="left:-7px;" class="absolute mt-1.5 w-3 h-3 rounded-full {{ $loop->first ? ($warna[$r['status']] ?? 'bg-gray-500') : 'bg-gray-300' }}"></span>
                                 <p class="font-semibold {{ $loop->first ? 'text-gray-900' : 'text-gray-600' }}">{{ $r['status'] }}</p>
                                 @if($r['catatan'])
                                     <p class="text-sm text-gray-600">{{ $r['catatan'] }}</p>
