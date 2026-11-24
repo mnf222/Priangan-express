@@ -2,7 +2,7 @@
 
 @section('title', 'Impor Data CSV')
 @section('page_title', 'Impor Data CSV')
-@section('page_subtitle', 'Unggah data awal dari klien. Urutan: Kurir, Pelanggan, lalu Paket Historis')
+@section('page_subtitle', 'Impor data awal dari klien (kurir, pelanggan, lalu paket historis)')
 
 @section('content')
 @php
@@ -15,11 +15,6 @@
         'perlu_verifikasi' => 'Perlu verifikasi',
         'zona_manual' => 'Zona manual',
         'dilewati' => 'Baris dilewati',
-    ];
-    $kartu = [
-        ['jenis' => 'kurir', 'nama' => '1. Data Kurir', 'berkas' => 'kurir.csv', 'info' => 'Akun kurir dibuat dengan password sementara kurir123 dan wajib diganti saat login pertama.'],
-        ['jenis' => 'pelanggan', 'nama' => '2. Data Pelanggan', 'berkas' => 'pelanggan.csv', 'info' => 'Telepon dirapikan ke 08xx, nama diseragamkan, pelanggan dengan telepon sama digabung.'],
-        ['jenis' => 'paket', 'nama' => '3. Paket Historis', 'berkas' => 'paket_historis.csv', 'info' => 'Resi ganda digabung, berat kosong ditandai perlu verifikasi, zona dicari dari Pusat Wilayah.'],
     ];
 @endphp
 <div class="max-w-5xl mx-auto space-y-8">
@@ -66,26 +61,8 @@
         <div class="bg-white rounded-xl border border-gray-100 p-4"><p class="text-xs text-gray-500 font-semibold uppercase">Perlu verifikasi</p><p class="text-2xl font-bold text-orange-600">{{ $perluVerifikasi }}</p></div>
     </div>
 
-    <div class="grid md:grid-cols-3 gap-6">
-        @foreach($kartu as $k)
-            <form action="{{ url('/impor-csv') }}" method="POST" enctype="multipart/form-data"
-                  class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col"
-                  onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Memproses...';">
-                @csrf
-                <input type="hidden" name="jenis" value="{{ $k['jenis'] }}">
-                <h3 class="font-bold text-gray-800">{{ $k['nama'] }}</h3>
-                <p class="text-xs text-gray-500 mt-1 mb-4 flex-1">{{ $k['info'] }}</p>
-                <label class="text-xs font-semibold text-gray-600 mb-1">Berkas ({{ $k['berkas'] }})</label>
-                <input type="file" name="file" accept=".csv,.txt" required
-                       class="text-sm border border-gray-300 rounded-lg p-2 mb-4">
-                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">Impor</button>
-            </form>
-        @endforeach
-    </div>
-
     <p class="text-xs text-gray-500">
-        Atau unggah file satu per satu (cadangan). Impor aman diulang: data yang sama tidak digandakan (kurir dicari dari kode, pelanggan dari telepon, paket dari nomor resi).
-        Impor paket membutuhkan data kurir sudah ada agar kolom kode_kurir terhubung.
+        Impor aman diulang: data yang sama tidak digandakan (kurir dicari dari kode, pelanggan dari telepon, paket dari nomor resi).
     </p>
 </div>
 @endsection

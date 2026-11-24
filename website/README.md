@@ -5,7 +5,6 @@ UKK RPL 2026/2027, Soal 2 Varian B (Ekspedisi).
 ```
 website/   Aplikasi web Laravel (Admin Loket, Manajer, cek resi publik) + REST API untuk kurir
 android/   Sumber aplikasi Android Kurir (Ionic Vue)
-apk/       File APK hasil build
 docs/      ERD (docs/erd) dan diagram status paket (docs/uml)
 ```
 
@@ -26,83 +25,20 @@ Semua aturan bisnis diperiksa di server (bukan hanya di tampilan), dan semua per
 | REST API | Laravel Sanctum (token Bearer) | Standar Laravel untuk API dari aplikasi mobile |
 | APK | Ionic 8 + Vue 3 + Capacitor 7 | Satu kode web dibungkus menjadi APK asli; Vue paling mudah dipahami. Aplikasi memiliki layar sendiri dan memanggil REST API (bukan WebView ke situs web) |
 
-## 3. Cara menjalankan server
-
-Langkah ini dibuat untuk **Windows** (PowerShell) dengan PHP 8.4, Composer, MySQL (XAMPP/Laragon), dan Node.js 20+.
-
-```powershell
-cd website
-composer install
-copy .env.example .env
-php artisan key:generate
-php artisan install:api      # memasang Laravel Sanctum (token API kurir) dan tabel token
-```
-
-Jawab **yes** bila ditanya menjalankan migrasi. Pastikan `bootstrap/app.php` memuat `api: __DIR__.'/../routes/api.php'` pada `withRouting(...)`; bila `php artisan route:list --path=api` kosong, tambahkan baris itu lalu `php artisan route:clear`.
-
-Buat database kosong di MySQL (misalnya `priangan_kilat`), lalu isi `.env`:
-
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=priangan_kilat
-DB_USERNAME=root
-DB_PASSWORD=
-
-# Layanan Pusat Wilayah (dibaca dari config/wilayah.php)
-WILAYAH_API_URL=https://ukksmkn1katapang.next-it.co.id/ekspedisi
-WILAYAH_API_KEY=ISI_API_KEY_DARI_PANITIA
-```
-
-Migrasi, data awal, lalu jalankan server (urutan penting):
-
-```powershell
-php artisan migrate
-php artisan db:seed                                              # akun Admin & Manajer + tarif zona
-php artisan serve --host=0.0.0.0 --port=8000
-```
-
-**Impor data awal CSV** (3 berkas dari klien ada di `website/database/data/`). Dua cara, hasilnya sama:
-
-- **Lewat dashboard:** login Admin, menu **Impor Data CSV** (`/impor-csv`), lalu klik **Impor data awal klien**. Tombol ini membaca ketiga CSV dari `website/database/data/` secara berurutan (tanpa unggah file) dan menampilkan ringkasannya. Unggah satu per satu juga tersedia di halaman yang sama. Unggah file memerlukan folder sementara PHP yang dapat ditulis; bila gagal (pesan "File gagal diunggah"), pakai tombol **Impor data awal klien** atau perintah `impor:csv`, yang tidak memakai unggahan.
-- **Lewat terminal:**
-  ```powershell
-  php artisan impor:csv kurir     database/data/kurir.csv
-  php artisan impor:csv pelanggan database/data/pelanggan.csv
-  php artisan impor:csv paket     database/data/paket_historis.csv
-  ```
-
-**Seeder data demo** (dijalankan setelah impor CSV):
-
-```powershell
-php artisan db:seed --class=DemoSeeder
-```
-
-`--host=0.0.0.0` membuat server dapat dijangkau dari HP di jaringan yang sama. Jika HP tidak bisa terhubung, izinkan port 8000 di Windows Firewall. Alamat web: `http://localhost:8000` (cek resi publik) dan `http://localhost:8000/login` (login staf).
-
-## 4. Cara memasang APK
-
-1. Salin file APK dari folder `apk/` ke HP Android (Android 8.0 ke atas), lalu pasang. Izinkan "pasang dari sumber tidak dikenal" jika diminta.
-2. HP dan laptop server harus berada di **jaringan Wi-Fi yang sama**. Cari IP laptop dengan `ipconfig` (contoh `192.168.1.10`).
-3. Di layar login APK, isi kolom **Alamat Server** dengan `http://<IP-laptop>:8000` (contoh `http://192.168.1.10:8000`). Alamat tersimpan di perangkat dan bisa diganti kapan saja **tanpa membangun ulang APK**. Jangan memakai `localhost`: pada HP, `localhost` berarti HP itu sendiri.
-
-Cara membangun APK dari sumber: lihat `android/README.md`.
-
-## 5. Akun uji
+## 3. Akun uji
 
 Password di bawah hanya untuk uji.
 
 | Peran | Login | Password | Catatan |
 |---|---|---|---|
-| Admin Loket | `admin@priangankilat.test` | `admin12345` | login di web |
-| Manajer | `manajer@priangankilat.test` | `manajer12345` | login di web |
-| Kurir (APK) | `KUR-02` | `kurir123` | password sementara: wajib diganti saat login pertama. Membawa tepat 20 paket Dikirim (setelah `DemoSeeder`) |
-| Kurir (APK) | `KUR-01` | `kurir123` | untuk uji penugasan paket ke-21 dan alur lain |
+| Admin Loket | `admin@priangankilat.test` | `admin123` | login di web |
+| Manajer | `manajer@priangankilat.test` | `manajer123` | login di web |
+| Kurir (APK) | `KUR-02` | `password` |tepat 20 paket Dikirim (setelah `DemoSeeder`) |
+| Kurir (APK) | `KUR-01` | `password` | untuk uji penugasan paket ke-21 dan alur lain |
 
-Kurir hasil impor CSV juga memakai password sementara `kurir123`. Akun kurir tidak bisa login di web; kurir hanya memakai APK.
 
-## 6. Letak berkas
+
+## 4. Letak berkas
 
 | Apa | Lokasi |
 |---|---|
@@ -119,7 +55,7 @@ Kurir hasil impor CSV juga memakai password sementara `kurir123`. Akun kurir tid
 
 Seeder demo menyiapkan **KUR-02 dengan tepat 20 paket Dikirim**. Data impor ikut dihitung: KUR-02 sudah membawa 4 paket Dikirim dari `paket_historis.csv`, jadi seeder hanya menambah 16 paket demo (resi `PKE-261101-9001` dst., data dari `seed_paket_dikirim.csv`). Seeder tidak menghapus data impor dan aman dijalankan berulang (tidak menggandakan data).
 
-## 7. Keputusan saya (bagian "Anda tentukan sendiri")
+## 5. Keputusan saya
 
 **Format dan validasi**
 - **Nomor telepon:** ditolak jika memuat huruf atau kurang dari 10 digit. Format `08...`, `62...`, `+62...`, dengan spasi, strip, atau kurung diterima, lalu disimpan sebagai `08xxxxxxxxxx`.
@@ -154,7 +90,7 @@ Seeder demo menyiapkan **KUR-02 dengan tepat 20 paket Dikirim**. Data impor ikut
 - **Hasil pada data klien yang diberikan:** kurir 8, pelanggan 40, paket 63 baris menjadi 60 (3 resi ganda: `PKE-261003-0001`, `PKE-261004-0004`, `PKE-261028-0001`), 5 paket tanpa berat bertanda perlu verifikasi.
 - **Nama kolom CSV** dikenali lewat beberapa nama alternatif (daftar di `ImporCsv.php`, konstanta `ALIAS`).
 
-## 8. Lembar self-check
+## 6. Lembar self-check
 
 Kolom klaim diisi setelah saya menguji langkah di kolom kanan.
 
@@ -175,7 +111,7 @@ Kolom klaim diisi setelah saya menguji langkah di kolom kanan.
 | 13 | Kurir melihat paket Dikirim miliknya; ubah Terkirim/Gagal Kirim dengan catatan; paket kurir lain tertutup | ✅ | Di APK tab Tugas. Gagal Kirim tanpa alasan → ditolak. Uji `POST /api/kurir/paket/{id lain}/status` → 404 |
 | 14 | Kurir melihat COD Terkirim dan total belum disetor | ✅ | Di APK tab COD setelah mengantar paket COD; total berkurang setelah Admin mencatat setoran |
 
-**Uji tambahan (di luar 14 butir):** buka detail paket, ubah berat dan simpan: ongkir berubah, tarif/kg tetap. Paket Terkirim tanpa tanda "perlu verifikasi": bagian Edit menolak. Di daftar paket, coba filter status, kurir, tanggal, "Perlu verifikasi", lalu tombol Reset.
+
 
 **Fitur opsional**
 
@@ -187,20 +123,19 @@ Kolom klaim diisi setelah saya menguji langkah di kolom kanan.
 | O4 | Penanda paket tertahan > 3 hari di Transit | Tidak |
 | O5 | Reset password lewat email | Tidak |
 
-## 9. Belum selesai / keterbatasan
+## 7. Belum selesai / keterbatasan
 
 - Fitur opsional O1–O5 tidak dikerjakan.
 - Perubahan data lewat Edit paket tidak dicatat sebagai riwayat (riwayat hanya untuk perubahan status). Tidak ada log audit perubahan data.
 - Belum ada pengujian otomatis (`php artisan test`); pengujian dilakukan manual lewat langkah di tabel self-check.
 - Impor CSV mengenali nama kolom lewat daftar nama alternatif; kolom di luar daftar diabaikan (daftar bisa ditambah di `ImporCsv.php`).
-- Unggah file CSV lewat dashboard bergantung pada `upload_tmp_dir` PHP. Di laptop pengembang unggahan gagal ("File gagal diunggah") karena folder sementara Windows tidak dapat ditulis. Solusi: tombol **Impor data awal klien** (membaca `database/data` langsung) atau perintah `impor:csv`.
 - Impor paket memanggil layanan Pusat Wilayah per kota; bila layanan mati, tiap kota baru menunggu hingga 5 detik sebelum memakai zona cadangan.
 - Zona cadangan saat impor (zona terendah + tanda "perlu verifikasi") adalah perkiraan, bukan data klien.
 - Tampilan web dirancang untuk layar desktop; belum dioptimalkan untuk layar ponsel (APK memakai tampilan sendiri).
 - APK hanya diuji pada jaringan lokal dengan HTTP biasa (tanpa HTTPS).
 - Satu kurir hanya punya satu sesi APK aktif; login di perangkat lain mengeluarkan sesi sebelumnya.
 
-## 10. Referensi dan bantuan
+## 8. Referensi dan bantuan
 
 - Dokumentasi resmi Laravel, Laravel Sanctum, Ionic Vue, dan Capacitor.
-- **Claude (Anthropic, asisten AI)** dipakai untuk membantu menyusun kerangka kode (controller, service, migrasi, aplikasi Ionic Vue, seeder, impor CSV, diagram) dan draf README ini.
+- **Claude (Anthropic, asisten AI)** dipakai untuk membantu menyusun kerangka kode dan draf README ini.

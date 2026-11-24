@@ -118,7 +118,7 @@ class PaketService
                 throw new AturanBisnisException('Paket ini bukan paket COD.');
             }
             if ($paket->status !== Paket::TERKIRIM) {
-                throw new AturanBisnisException('Setoran hanya bisa dicatat untuk paket COD yang berstatus Terkirim.');
+                throw new AturanBisnisException('Setoran ha nya bisa dicatat untuk paket COD yang berstatus Terkirim.');
             }
             if ($paket->cod_disetor_at !== null) {
                 throw new AturanBisnisException(

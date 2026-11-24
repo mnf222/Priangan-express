@@ -7,7 +7,7 @@ use App\Support\Telepon;
 use Illuminate\Http\Request;
 
 /**
- * Data pelanggan. Admin: tambah dan ubah. Manajer: hanya melihat (lihat route).
+ * Data pelanggan. Admin: tambah dan ubah. Manajer: hanya melihat .
  */
 class PelangganController extends Controller
 {

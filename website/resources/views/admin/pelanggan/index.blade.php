@@ -1,54 +1,68 @@
 @extends('layouts.app')
 
-@section('title', 'Data Pelanggan')
-@section('page_title', 'Data Pelanggan')
-@section('page_subtitle', auth()->user()->peran === 'admin' ? 'Kelola data pelanggan' : 'Daftar pelanggan (hanya lihat)')
+@section('title', 'Impor Data CSV')
+@section('page_title', 'Impor Data CSV')
+@section('page_subtitle', 'Impor data awal dari klien (kurir, pelanggan, lalu paket historis)')
 
 @section('content')
-@php $adalahAdmin = auth()->user()->peran === 'admin'; @endphp
-<div class="max-w-6xl mx-auto">
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <form action="{{ url('/pelanggan') }}" method="GET" class="flex gap-2">
-            <input type="text" name="cari" value="{{ request('cari') }}" placeholder="Cari nama / telepon"
-                class="px-3 py-2 rounded-lg border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-            <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white text-sm font-semibold px-4 py-2 rounded-lg">Cari</button>
-        </form>
-        @if($adalahAdmin)
-            <a href="{{ url('/pelanggan/tambah') }}" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-lg shadow-sm text-center">+ Tambah Pelanggan</a>
-        @endif
+@php
+    $judul = ['kurir' => 'Kurir', 'pelanggan' => 'Pelanggan', 'paket' => 'Paket historis'];
+    $label = [
+        'dibaca' => 'Baris dibaca',
+        'baru' => 'Data baru',
+        'paket' => 'Paket tersimpan',
+        'digabung' => 'Digabung (duplikat)',
+        'perlu_verifikasi' => 'Perlu verifikasi',
+        'zona_manual' => 'Zona manual',
+        'dilewati' => 'Baris dilewati',
+    ];
+@endphp
+<div class="max-w-5xl mx-auto space-y-8">
+
+    @if($errors->any())
+        <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm">
+            <ul class="text-sm font-medium text-red-700 list-disc pl-5">
+                @foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach
+            </ul>
+        </div>
+    @endif
+
+    @if(session('hasil'))
+        @foreach(session('hasil') as $h)
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <h3 class="font-bold text-gray-800 mb-4">Hasil impor: {{ $judul[$h['jenis']] ?? $h['jenis'] }}</h3>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    @foreach($h['angka'] as $kunci => $nilai)
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <p class="text-xs text-gray-500 font-semibold uppercase">{{ $label[$kunci] ?? $kunci }}</p>
+                            <p class="text-2xl font-bold text-gray-800">{{ $nilai }}</p>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endforeach
+    @endif
+
+    <form action="{{ url('/impor-csv/bawaan') }}" method="POST"
+          class="bg-blue-50 border border-blue-200 rounded-xl p-6 flex items-center justify-between gap-4"
+          onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Memproses...';">
+        @csrf
+        <div>
+            <h3 class="font-bold text-gray-800">Impor data awal klien (satu klik)</h3>
+            <p class="text-sm text-gray-600">Membaca kurir.csv, pelanggan.csv, dan paket_historis.csv dari folder database/data di server, berurutan.</p>
+        </div>
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-3 rounded-lg whitespace-nowrap">Impor data awal klien</button>
+    </form>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-gray-100 p-4"><p class="text-xs text-gray-500 font-semibold uppercase">Kurir</p><p class="text-2xl font-bold">{{ $jumlahKurir }}</p></div>
+        <div class="bg-white rounded-xl border border-gray-100 p-4"><p class="text-xs text-gray-500 font-semibold uppercase">Pelanggan</p><p class="text-2xl font-bold">{{ $jumlahPelanggan }}</p></div>
+        <div class="bg-white rounded-xl border border-gray-100 p-4"><p class="text-xs text-gray-500 font-semibold uppercase">Paket</p><p class="text-2xl font-bold">{{ $jumlahPaket }}</p></div>
+        <div class="bg-white rounded-xl border border-gray-100 p-4"><p class="text-xs text-gray-500 font-semibold uppercase">Perlu verifikasi</p><p class="text-2xl font-bold text-orange-600">{{ $perluVerifikasi }}</p></div>
     </div>
 
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
-        <table class="w-full text-left text-sm">
-            <thead class="bg-gray-50 text-xs font-semibold text-gray-500 uppercase">
-                <tr>
-                    <th class="py-3 px-6">Nama</th>
-                    <th class="py-3 px-6">Telepon</th>
-                    <th class="py-3 px-6">Kota</th>
-                    <th class="py-3 px-6">Alamat</th>
-                    @if($adalahAdmin)<th class="py-3 px-6"></th>@endif
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-                @forelse($pelanggans as $p)
-                    <tr>
-                        <td class="py-3 px-6 font-semibold">{{ $p->nama }}</td>
-                        <td class="py-3 px-6">{{ $p->telepon ?? '-' }}</td>
-                        <td class="py-3 px-6">{{ $p->kota ?? '-' }}</td>
-                        <td class="py-3 px-6 text-gray-600">{{ $p->alamat ?? '-' }}</td>
-                        @if($adalahAdmin)
-                            <td class="py-3 px-6 text-right">
-                                <a href="{{ url('/pelanggan/' . $p->id . '/edit') }}" class="text-blue-600 hover:underline text-xs font-semibold">Ubah</a>
-                            </td>
-                        @endif
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="py-8 text-center text-gray-400">Belum ada data pelanggan.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    <div class="mt-4">{{ $pelanggans->links() }}</div>
+    <p class="text-xs text-gray-500">
+        Impor aman diulang: data yang sama tidak digandakan (kurir dicari dari kode, pelanggan dari telepon, paket dari nomor resi).
+    </p>
 </div>
 @endsection

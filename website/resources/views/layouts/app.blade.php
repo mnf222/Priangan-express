@@ -32,7 +32,7 @@
     <aside class="w-64 bg-[#161E2D] h-full flex flex-col shadow-xl z-20 fixed">
         <div class="flex items-center justify-center h-20 border-b border-gray-700/50 px-4">
             <div class="flex items-center space-x-3">
-                <img src="{{ asset('Images/Logo-priangan-kilat.png') }}" alt="Logo" class="w-8 h-auto">
+                <img src="{{ asset('Images/Logo-priangan-kilat.png') }}" alt="Logo" style="width:56px; height:58px; object-fit:contain; flex-shrink:0;">
                 <div>
                     <h1 class="text-white font-bold text-lg leading-tight tracking-wide">Priangan Kilat</h1>
                     <p class="text-gray-400 text-xs font-medium">EXPRESS</p>

@@ -5,7 +5,7 @@ namespace App\Exceptions;
 use RuntimeException;
 
 /**
- * Dilempar saat sebuah aturan bisnis dilanggar (mis. kurir sudah membawa 20 paket).
+ * Dilempar saat aturan bisnis dilanggar (misal kurir sudah membawa 20 paket).
  * Pesannya aman ditampilkan ke pengguna. $status dipakai sebagai kode HTTP di REST API.
  */
 class AturanBisnisException extends RuntimeException

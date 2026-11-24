@@ -31,7 +31,7 @@ class TrackingController extends Controller
                 ->first();
 
             if ($paket) {
-                // Data dipetakan manual ke array; model tidak pernah dikirim ke view.
+                // Data dipetakan manual ke array; modelnya tidak pernah dikirim ke view.
                 $hasil = [
                     'no_resi' => $paket->no_resi,
                     'status' => $paket->status,

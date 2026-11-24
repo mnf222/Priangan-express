@@ -7,7 +7,7 @@ use App\Models\TarifZona;
 use Illuminate\Http\Request;
 
 /**
- * Hanya Manajer (lihat route). Tiga laporan (butir 9).
+ * Hanya Manajer. Tiga laporan (butir 9).
  */
 class LaporanController extends Controller
 {
