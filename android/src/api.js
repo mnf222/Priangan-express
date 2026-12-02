@@ -9,7 +9,7 @@ const baca = (k) => { try { return localStorage.getItem(k); } catch { return nul
 const tulis = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* abaikan */ } };
 
 /* ---------- Sesi ---------- */
-export const getServer = () => baca(KUNCI.server) || 'http://192.168.1.10:8000';
+export const getServer = () => baca(KUNCI.server) || 'http://192.168.199.124:8000';
 export const setServer = (url) => tulis(KUNCI.server, url.trim().replace(/\/+$/, ''));
 export const punyaToken = () => !!baca(KUNCI.token);
 export const harusGantiPassword = () => baca(KUNCI.wajib) === '1';

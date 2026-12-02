@@ -35,7 +35,7 @@ import { login, simpanSesi, getServer, setServer } from '../api';
 const router = useRouter();
 const kode = ref('');
 const password = ref('');
-const server = ref(getServer()); // alamat server bisa diganti tanpa membangun ulang APK
+const server = ref(getServer()); // alamat server bisa diganti
 const pesan = ref('');
 const sibuk = ref(false);
 
